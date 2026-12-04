@@ -36,14 +36,15 @@ export class Cards {
     root.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch' && !d) { if (this.open === c) this.later(null, 160); else clearTimeout(this.timer); } });
     paper.addEventListener('focus', () => { if (paper.matches(':focus-visible')) { this.show(c); this.app.reveal(c); } });
     paper.addEventListener('keydown', e => { if (e.key === 'Enter') this.app.openItem(c.it); });
-    paper.addEventListener('pointerdown', e => { if (e.button) return; e.stopPropagation(); paper.setPointerCapture(e.pointerId); d = { x: e.clientX, y: e.clientY, go: false, id: e.pointerId }; clearTimeout(this.timer); });
+    c.start = (e, land) => { paper.setPointerCapture(e.pointerId); d = { x: e.clientX, y: e.clientY, go: false, id: e.pointerId, land }; clearTimeout(this.timer); };
+    paper.addEventListener('pointerdown', e => { if (e.button) return; e.stopPropagation(); c.start(e); });
     paper.addEventListener('pointermove', e => {
       if (!d || e.pointerId !== d.id) return; if (!d.go) { if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < (e.pointerType === 'touch' ? 9 : 5)) return; d.go = true; if (!this.app.canMove(c.it)) { d.pan = true; } else { const w = this.app.world(e.clientX, e.clientY), was = this.open === c; d.dx = was ? 0 : c.x - w[0]; d.dy = was ? 0 : c.y - w[1]; d.ox = c.x; d.oy = c.y; this.busy = c; this.show(null); root.classList.add('drag'); } }
       if (!d.pan) { const w = this.app.world(e.clientX, e.clientY); c.x = Math.max(-6000, Math.min(6000, w[0] + d.dx)); c.y = Math.max(-6000, Math.min(6000, w[1] + d.dy)); this.app.wake(); }
     });
     const end = async (e, cancel) => {
       if (!d || e.pointerId !== d.id) return; const q = d; d = null;
-      if (!q.go) { if (cancel) return; if (e.pointerType === 'touch' && this.open !== c) { this.show(c); this.app.reveal(c); } else this.app.openItem(c.it); return; }
+      if (!q.go) { if (cancel || q.land) return; if (e.pointerType === 'touch' && this.open !== c) { this.show(c); this.app.reveal(c); } else this.app.openItem(c.it); return; }
       if (q.pan) return; root.classList.remove('drag'); this.busy = null; if (cancel) { c.x = q.ox; c.y = q.oy; return; }
       const [x, y] = this.spot(c.x, c.y, c), old = { x: c.it.x, y: c.it.y }; c.x = c.it.x = Math.round(x); c.y = c.it.y = Math.round(y); this.app.wake();
       try { await this.app.store.move(c.it); } catch (err) { Object.assign(c.it, old); c.x = old.x; c.y = old.y; this.app.say(err.message); }
@@ -76,5 +77,8 @@ export class Cards {
     }
     if (gone.length) this.list = this.list.filter(c => !gone.includes(c)); return moving;
   }
+  // the card whose land is under a point, if the point is close enough to the card (P.grab, in sea units around the tile)
+  at(x, y) { let best = null, m = P.grab; for (const c of this.list) { if (c.dead) continue; const d = Math.hypot(Math.max(0, Math.abs(c.x - x) - HW), Math.max(0, Math.abs(c.y - y) - HH)); if (d <= m) { m = d; best = c; } } return best; }
+  grab(c, e) { c.start(e, true); }
   near(x, y) { let m = 1e9; for (const c of this.list) m = Math.min(m, Math.hypot(Math.max(0, Math.abs(c.lx - x) - HW), Math.max(0, Math.abs(c.ly - y) - HH))); return m; }
 }
