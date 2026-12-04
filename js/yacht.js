@@ -2,9 +2,9 @@
 // steering round the islands, then leaves. The rowboats keep out of its way.
 import { P } from './params.js';
 const SVG = '<svg width="300" height="80" viewBox="-150 -40 300 80" style="overflow:visible;position:absolute;left:-150px;top:-40px">'
-  + '<defs><filter id="yb" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="5"/></filter><filter id="yb2" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="2.5"/></filter></defs>'
+  + '<defs><filter id="yb" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="9"/></filter><filter id="yb2" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="5"/></filter></defs>'
   + '<path class="trail" d="M-128-12Q-200-16-270-6L-270 6Q-200 16-128 12Z" fill="#e9f7f7" filter="url(#yb)" opacity=".55"/>'
-  + '<g class="foam" filter="url(#yb2)"><circle cx="-134" cy="0" r="13" fill="#fff" opacity=".9"/><circle cx="-148" cy="-5" r="10" fill="#f2fbfb" opacity=".8"/><circle cx="-150" cy="6" r="9" fill="#eaf7f8" opacity=".7"/><circle cx="-164" cy="0" r="8" fill="#dff1f3" opacity=".55"/></g>'
+  + '<g class="foam" filter="url(#yb2)" fill="#f4fbfb">' + '<circle/>'.repeat(6) + '</g>'
   + '<g class="body">'
   + '<path d="M-124-19L40-22Q100-19 136 0 100 19 40 22L-124 19Q-128 0-124-19Z" fill="#fbfbf9"/>'
   + '<path d="M-124 0H136Q100-19 40-22L-124-19Q-127-10-124 0Z" fill="#d7dbda"/>'
@@ -22,7 +22,7 @@ export class Yacht {
     if (P.yacht <= 0) { if (this.e) this.e.style.display = 'none'; this.on = false; this.x = null; return; }
     const vw = W / cam.z, vh = H / cam.z;
     if (!this.on) { this.wait -= dt; if (this.wait > 0) return; this.start(cam, vw, vh, cards); }
-    if (!this.e) { const e = this.e = document.createElement('div'); e.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none'; e.setAttribute('aria-hidden', 'true'); e.innerHTML = SVG; this.s = e.firstChild; this.foam = e.querySelector('.foam'); this.trail = e.querySelector('.trail'); this.body = e.querySelector('.body'); }
+    if (!this.e) { const e = this.e = document.createElement('div'); e.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none'; e.setAttribute('aria-hidden', 'true'); e.innerHTML = SVG; this.s = e.firstChild; this.foam = e.querySelector('.foam'); this.puffs = [...this.foam.children]; this.trail = e.querySelector('.trail'); this.body = e.querySelector('.body'); }
     if (this.e.parentNode !== this.root) this.root.prepend(this.e); this.e.style.display = '';
     const D = P.shore + 150, look = k => cards.near(this.x + Math.cos(this.a + k) * 230, this.y + Math.sin(this.a + k) * 230);
     if (look(0) < D) this.a += (look(.5) > look(-.5) ? 1 : -1) * dt * .45; else this.a += (this.goal - this.a) * Math.min(1, dt * .08);
@@ -32,8 +32,12 @@ export class Yacht {
     this.life += dt; if ((this.seen && !inView) || this.life > 160) { this.on = false; this.x = null; this.e.style.display = 'none'; this.wait = P.yacht * (.6 + .8 * Math.random()); return; }
     const sx = (this.x - cam.x) * cam.z + W / 2, sy = (this.y - cam.y) * cam.z + H / 2;
     this.e.style.transform = `translate3d(${sx.toFixed(1)}px,${sy.toFixed(1)}px,0) scale(${(cam.z * .575).toFixed(3)})`;
-    this.s.style.transform = `rotate(${(this.h * 180 / Math.PI).toFixed(2)}deg)`; this.body.style.filter = shade(this.h, 12.5, .2); this.foam.style.opacity = (.8 + .2 * Math.sin(t * 3.1)).toFixed(2); this.foam.setAttribute('transform', `translate(${(Math.sin(t * 2.3) * 3).toFixed(1)} 0) scale(1 ${(1 + .12 * Math.sin(t * 4.1)).toFixed(3)})`); this.trail.style.opacity = (.45 + .1 * Math.sin(t * 1.7)).toFixed(2);
+    this.s.style.transform = `rotate(${(this.h * 180 / Math.PI).toFixed(2)}deg)`; this.body.style.filter = shade(this.h, 12.5, .2); this.churn(t); this.trail.style.opacity = (.225 + .05 * Math.sin(t * 1.7)).toFixed(3); this.trail.setAttribute('transform', `translate(-128 0) scale(${(1 + .12 * Math.sin(t * .9)).toFixed(3)} ${(1 + .1 * Math.sin(t * 1.3 + 1)).toFixed(3)}) translate(128 0)`);
   }
+  // the churned water at the stern: puffs that are born small at the stern, swell, drift back and fade, one after another
+  churn(t) { const n = this.puffs.length; this.puffs.forEach((c, i) => { const p = (t * .55 + i / n) % 1, sw = Math.sin(t * 2.6 + i * 1.7);
+    c.setAttribute('cx', (-130 - p * 46).toFixed(1)); c.setAttribute('cy', (Math.sin(i * 2.3 + t * 1.9) * (3 + p * 7)).toFixed(1));
+    c.setAttribute('r', ((7 + p * 12) * (1 + .18 * sw)).toFixed(1)); c.setAttribute('opacity', (.64 * Math.sin(Math.PI * Math.min(1, p * 1.25)) * (1 - p * .5) * (.85 + .15 * sw)).toFixed(3)); }); }
   // enter just outside the right edge and cross to the left, a little downwards
   start(cam, vw, vh, cards) {
     const dir = Math.atan2(.45, -1);
