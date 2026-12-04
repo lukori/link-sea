@@ -3,7 +3,7 @@
 import { P } from './params.js';
 const SVG = '<svg width="300" height="80" viewBox="-150 -40 300 80" style="overflow:visible;position:absolute;left:-150px;top:-40px">'
   + '<defs><filter id="yb" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="9"/></filter><filter id="yb2" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="5"/></filter></defs>'
-  + '<path class="trail" d="M-128-12Q-200-16-270-6L-270 6Q-200 16-128 12Z" fill="#e9f7f7" filter="url(#yb)" opacity=".55"/>'
+  + '<path class="trail" d="M-70-13Q-120-15-200-14Q-240-11-280-5L-280 5Q-240 11-200 14-120 15-70 13Z" fill="#e9f7f7" filter="url(#yb)" opacity=".55"/>'
   + '<g class="foam" filter="url(#yb2)" fill="#f4fbfb">' + '<circle/>'.repeat(6) + '</g>'
   + '<g class="body">'
   + '<path d="M-124-19L40-22Q100-19 136 0 100 19 40 22L-124 19Q-128 0-124-19Z" fill="#fbfbf9"/>'
@@ -32,11 +32,11 @@ export class Yacht {
     this.life += dt; if ((this.seen && !inView) || this.life > 160) { this.on = false; this.x = null; this.e.style.display = 'none'; this.wait = P.yacht * (.6 + .8 * Math.random()); return; }
     const sx = (this.x - cam.x) * cam.z + W / 2, sy = (this.y - cam.y) * cam.z + H / 2;
     this.e.style.transform = `translate3d(${sx.toFixed(1)}px,${sy.toFixed(1)}px,0) scale(${(cam.z * .575).toFixed(3)})`;
-    this.s.style.transform = `rotate(${(this.h * 180 / Math.PI).toFixed(2)}deg)`; this.body.style.filter = shade(this.h, 12.5, .2); this.churn(t); this.trail.style.opacity = (.225 + .05 * Math.sin(t * 1.7)).toFixed(3); this.trail.setAttribute('transform', `translate(-128 0) scale(${(1 + .12 * Math.sin(t * .9)).toFixed(3)} ${(1 + .1 * Math.sin(t * 1.3 + 1)).toFixed(3)}) translate(128 0)`);
+    this.s.style.transform = `rotate(${(this.h * 180 / Math.PI).toFixed(2)}deg)`; this.body.style.filter = shade(this.h, 12.5, .2); this.churn(t); this.trail.style.opacity = (.225 + .05 * Math.sin(t * 1.7)).toFixed(3); this.trail.setAttribute('transform', `translate(-70 0) scale(${(1 + .12 * Math.sin(t * .9)).toFixed(3)} ${(1 + .1 * Math.sin(t * 1.3 + 1)).toFixed(3)}) translate(70 0)`);
   }
   // the churned water at the stern: puffs that are born small at the stern, swell, drift back and fade, one after another
   churn(t) { const n = this.puffs.length; this.puffs.forEach((c, i) => { const p = (t * .55 + i / n) % 1, sw = Math.sin(t * 2.6 + i * 1.7);
-    c.setAttribute('cx', (-130 - p * 46).toFixed(1)); c.setAttribute('cy', (Math.sin(i * 2.3 + t * 1.9) * (3 + p * 7)).toFixed(1));
+    c.setAttribute('cx', (-108 - p * 66).toFixed(1)); c.setAttribute('cy', (Math.sin(i * 2.3 + t * 1.9) * (3 + p * 7)).toFixed(1));
     c.setAttribute('r', ((7 + p * 12) * (1 + .18 * sw)).toFixed(1)); c.setAttribute('opacity', (.64 * Math.sin(Math.PI * Math.min(1, p * 1.25)) * (1 - p * .5) * (.85 + .15 * sw)).toFixed(3)); }); }
   // enter just outside the right edge and cross to the left, a little downwards
   start(cam, vw, vh, cards) {
