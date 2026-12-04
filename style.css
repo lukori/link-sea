@@ -63,3 +63,4 @@ input,textarea{width:100%;background:none;border:0;border-bottom:1px solid #8ba0
 .hint{display:none}
 
 #credit{position:fixed;z-index:1;right:max(12px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));font:400 11px/1 Assistant,sans-serif;letter-spacing:.02em;color:#000;text-decoration:none;opacity:.75}#credit:hover{opacity:1;text-decoration:underline}
+#sky{position:fixed;inset:0;overflow:hidden;pointer-events:none}

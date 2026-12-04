@@ -5,6 +5,7 @@ import { Cards } from './cards.js';
 import { Boats } from './boats.js';
 import { Whale } from './whale.js';
 import { Yacht } from './yacht.js';
+import { Cloud } from './cloud.js';
 import { UI } from './ui.js';
 const $ = id => document.getElementById(id), cv = $('c'), root = $('cards'), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const cam = { x: 0, y: 0, z: 1 }, Z0 = .3, Z1 = 1.8; let W = innerWidth, H = innerHeight, vx = 0, vy = 0, trip = null, awake = 0, t = 0, last = 0, drawn = 0, dirty = true;
@@ -23,7 +24,7 @@ const app = {
 };
 let hold = false;
 const cards = app.cards = new Cards(root, app); document.body.classList.add('closed');
-const ui = app.ui = new UI(app), boats = new Boats(root), whale = new Whale(root), yacht = new Yacht(root);
+const ui = app.ui = new UI(app), boats = new Boats(root), whale = new Whale(root), yacht = new Yacht(root), cloud = new Cloud(root, $('sky'));
 function fly(x, y, z, done) { const d = Math.hypot(x - cam.x, y - cam.y) * cam.z; trip = { x0: cam.x, y0: cam.y, z0: cam.z, x, y, z, k: 0, T: calm ? .01 : Math.max(.25, P.travel * Math.min(1, .35 + d / 1400)), done, dip: Math.min(.35, d / 6000) }; vx = vy = 0; }
 function zoom(f, x, y) { const z = Math.max(Z0, Math.min(Z1, cam.z * f)), w = app.world(x, y); cam.z = z; cam.x = w[0] - (x - W / 2) / z; cam.y = w[1] - (y - H / 2) / z; trip = null; app.wake(); }
 addEventListener('resize', () => { W = innerWidth; H = innerHeight; dirty = true; app.wake(); });
@@ -49,7 +50,7 @@ function frame(now) {
   else if (!pts.size) { cam.x += vx * dt / cam.z; cam.y += vy * dt / cam.z; const f = Math.exp(-dt * 4.5); vx *= f; vy *= f; }
   if (held.size) { const s = 620 * dt / cam.z; if (held.has('ArrowLeft')) cam.x -= s; if (held.has('ArrowRight')) cam.x += s; if (held.has('ArrowUp')) cam.y -= s; if (held.has('ArrowDown')) cam.y += s; }
   cam.x = Math.max(-6500, Math.min(6500, cam.x)); cam.y = Math.max(-6500, Math.min(6500, cam.y));
-  if (cards.update(dt, t, cam, W, H, right())) app.wake(.2); yacht.update(dt, t, cam, W, H, cards); boats.update(dt, t, cam, W, H, cards, [yacht]); whale.update(dt, t, cam, W, H, cards); if (sea) sea.draw(cam, W, H, t, cards.lands);
+  if (cards.update(dt, t, cam, W, H, right())) app.wake(.2); yacht.update(dt, t, cam, W, H, cards); cloud.update(dt, t, cam, W, H); boats.update(dt, t, cam, W, H, cards, [yacht]); whale.update(dt, t, cam, W, H, cards); if (sea) sea.draw(cam, W, H, t, cards.lands);
   if (DEBUG && now - (frame.d || 0) > 250) { frame.d = now; $('nums').textContent = `fps ${fps.toFixed(0)}  cam ${cam.x.toFixed(0)},${cam.y.toFixed(0)} z${cam.z.toFixed(2)}  ${JSON.stringify(sea?.stat)}`; }
 }
 if (DEBUG) { const box = $('debug'); box.hidden = false; box.innerHTML = '<div id="nums"></div>'; box.style.cssText = 'max-height:80vh;overflow:auto;z-index:2'; for (const k in DEF) { const r = document.createElement('div'), v = document.createElement('span'), set = d => { setParam(k, d); v.textContent = ` ${k} ${P[k]}`; app.wake(); }; for (const [s, d] of [['−', -1], ['+', 1]]) { const b = document.createElement('button'); b.textContent = s; b.onclick = () => set(d); r.append(b); } v.textContent = ` ${k} ${P[k]}`; r.append(v); box.append(r); } window.sea = { cam, cards, app, sea }; }
