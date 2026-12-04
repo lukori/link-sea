@@ -14,15 +14,22 @@ const SVG = '<svg width="300" height="80" viewBox="-150 -40 300 80" style="overf
   + '<path d="M-14-15Q20-15 30-5Q33 0 30 5Q20 15-14 15Q10 11 14 0 10-11-14-15Z" fill="#1e2a30"/>'
   + '<path d="M70-3L120-1M70 3L120 1" stroke="#c8cecd" stroke-width="1"/>'
   + '</g></svg>';
-// the shadow falls the same way on the water whichever way the hull points
-export const shade = (h, d, o) => { const c = Math.cos(-h), s = Math.sin(-h), x = 6 / 12.5 * d, y = 11 / 12.5 * d; return `drop-shadow(${(x * c - y * s).toFixed(1)}px ${(x * s + y * c).toFixed(1)}px 0 rgba(29,85,96,${o}))`; };
+// The shadow of a hull: an SVG filter (CSS filters on SVG parts don't draw on iPhone). It falls the same way on the water
+// whichever way the hull points, so its offset is turned against the hull's turn every frame.
+let SHN = 0;
+export function shadow(svg, body, o) { const id = 'hs' + (++SHN), NS = 'http://www.w3.org/2000/svg', f = document.createElementNS(NS, 'filter');
+  f.id = id; f.setAttribute('x', '-50%'); f.setAttribute('y', '-50%'); f.setAttribute('width', '200%'); f.setAttribute('height', '200%');
+  f.innerHTML = `<feOffset in="SourceAlpha" dx="0" dy="0" result="o"/><feFlood flood-color="rgb(29,85,96)" flood-opacity="${o}"/><feComposite in2="o" operator="in" result="s"/><feMerge><feMergeNode in="s"/><feMergeNode in="SourceGraphic"/></feMerge>`;
+  (svg.querySelector('defs') || svg.insertBefore(document.createElementNS(NS, 'defs'), svg.firstChild)).append(f); body.setAttribute('filter', `url(#${id})`); return { off: f.firstChild, k: '' }; }
+export function aim(sh, h, d) { const c = Math.cos(-h), s = Math.sin(-h), x = 6 / 12.5 * d, y = 11 / 12.5 * d, dx = (x * c - y * s).toFixed(1), dy = (x * s + y * c).toFixed(1), k = dx + ' ' + dy;
+  if (k !== sh.k) { sh.k = k; sh.off.setAttribute('dx', dx); sh.off.setAttribute('dy', dy); } }
 export class Yacht {
   constructor(root) { this.root = root; this.e = null; this.wait = 12 + Math.random() * 20; this.on = false; this.r = 95; this.x = null; }
   update(dt, t, cam, W, H, cards) {
     if (P.yacht <= 0) { if (this.e) this.e.style.display = 'none'; this.on = false; this.x = null; return; }
     const vw = W / cam.z, vh = H / cam.z;
     if (!this.on) { this.wait -= dt; if (this.wait > 0) return; this.start(cam, vw, vh, cards); }
-    if (!this.e) { const e = this.e = document.createElement('div'); e.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none'; e.setAttribute('aria-hidden', 'true'); e.innerHTML = SVG; this.s = e.firstChild; this.foam = e.querySelector('.foam'); this.puffs = [...this.foam.children]; this.trail = e.querySelector('.trail'); this.body = e.querySelector('.body'); }
+    if (!this.e) { const e = this.e = document.createElement('div'); e.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none'; e.setAttribute('aria-hidden', 'true'); e.innerHTML = SVG; this.s = e.firstChild; this.foam = e.querySelector('.foam'); this.puffs = [...this.foam.children]; this.trail = e.querySelector('.trail'); this.body = e.querySelector('.body'); this.sh = shadow(this.s, this.body, .2); }
     if (this.e.parentNode !== this.root) this.root.prepend(this.e); this.e.style.display = '';
     const D = P.shore + 150, look = k => cards.near(this.x + Math.cos(this.a + k) * 230, this.y + Math.sin(this.a + k) * 230);
     if (look(0) < D) this.a += (look(.5) > look(-.5) ? 1 : -1) * dt * .45; else this.a += (this.goal - this.a) * Math.min(1, dt * .08);
@@ -32,7 +39,7 @@ export class Yacht {
     this.life += dt; if ((this.seen && !inView) || this.life > 160) { this.on = false; this.x = null; this.e.style.display = 'none'; this.wait = P.yacht * (.6 + .8 * Math.random()); return; }
     const sx = (this.x - cam.x) * cam.z + W / 2, sy = (this.y - cam.y) * cam.z + H / 2;
     this.e.style.transform = `translate3d(${sx.toFixed(1)}px,${sy.toFixed(1)}px,0) scale(${(cam.z * .575).toFixed(3)})`;
-    this.s.style.transform = `rotate(${(this.h * 180 / Math.PI).toFixed(2)}deg)`; this.body.style.filter = shade(this.h, 12.5, .2); this.churn(t); this.trail.style.opacity = (.225 + .05 * Math.sin(t * 1.7)).toFixed(3); this.trail.setAttribute('transform', `translate(-70 0) scale(${(1 + .12 * Math.sin(t * .9)).toFixed(3)} ${(1 + .1 * Math.sin(t * 1.3 + 1)).toFixed(3)}) translate(70 0)`);
+    this.s.style.transform = `rotate(${(this.h * 180 / Math.PI).toFixed(2)}deg)`; aim(this.sh, this.h, 12.5); this.churn(t); this.trail.style.opacity = (.225 + .05 * Math.sin(t * 1.7)).toFixed(3); this.trail.setAttribute('transform', `translate(-70 0) scale(${(1 + .12 * Math.sin(t * .9)).toFixed(3)} ${(1 + .1 * Math.sin(t * 1.3 + 1)).toFixed(3)}) translate(70 0)`);
   }
   // the churned water at the stern: puffs that are born small at the stern, swell, drift back and fade, one after another
   churn(t) { const n = this.puffs.length; this.puffs.forEach((c, i) => { const p = (t * .55 + i / n) % 1, sw = Math.sin(t * 2.6 + i * 1.7);

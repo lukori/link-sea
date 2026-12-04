@@ -1,6 +1,6 @@
 // Small wooden rowboats seen from above; they row slowly and keep away from the land.
 import { P } from './params.js';
-import { shade } from './yacht.js';
+import { shadow, aim } from './yacht.js';
 const OAR = (s) => `<g><animateTransform attributeName="transform" type="rotate" values="${-22 * s} -1 ${7 * s};${14 * s} -1 ${7 * s};${-22 * s} -1 ${7 * s}" dur="2.6s" repeatCount="indefinite"/><path d="M-1 ${7 * s}L-6 ${26 * s}" stroke="#b07a45" stroke-width="1.6" stroke-linecap="round"/><ellipse cx="-6.8" cy="${29 * s}" rx="2.2" ry="4.6" transform="rotate(${-15 * s} -6.8 ${29 * s})" fill="#c38c55"/></g>`;
 const SVG = '<svg width="90" height="70" viewBox="-50 -35 90 70" style="overflow:visible;position:absolute;left:-45px;top:-35px">'
   + '<g class="body">' + OAR(1) + OAR(-1)
@@ -14,7 +14,7 @@ export class Boats {
   constructor(root) { this.root = root; this.b = []; }
   update(dt, t, cam, W, H, cards, big = []) {
     while (this.b.length > P.boats) this.b.pop().e.remove();
-    while (this.b.length < P.boats) { const e = document.createElement('div'), n = this.b.length; e.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none'; e.setAttribute('aria-hidden', 'true'); e.innerHTML = SVG; this.root.prepend(e); const b = { e, s: e.firstChild, body: e.querySelector('.body'), a: n * 2.4 + .3 }; this.place(b, cam, W, H, cards); b.h = b.a; this.b.push(b); }
+    while (this.b.length < P.boats) { const e = document.createElement('div'), n = this.b.length; e.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none'; e.setAttribute('aria-hidden', 'true'); e.innerHTML = SVG; this.root.prepend(e); const b = { e, s: e.firstChild, sh: shadow(e.firstChild, e.querySelector('.body'), .22), a: n * 2.4 + .3 }; this.place(b, cam, W, H, cards); b.h = b.a; this.b.push(b); }
     for (const b of this.b) {
       const vw = W / cam.z, vh = H / cam.z, D = P.shore + 80; if (Math.abs(b.x - cam.x) > vw * .5 + 260 || Math.abs(b.y - cam.y) > vh * .5 + 260) { this.place(b, cam, W, H, cards, true); b.h = b.a; }
       b.a += Math.sin(t * .13 + b.sd) * .05 * dt; const here = cards.near(b.x, b.y); if (here < D + 60) { const l = cards.near(b.x + Math.cos(b.a - .7) * 60, b.y + Math.sin(b.a - .7) * 60), r = cards.near(b.x + Math.cos(b.a + .7) * 60, b.y + Math.sin(b.a + .7) * 60); b.a += (r > l ? 1 : -1) * dt * .5 * Math.min(2, Math.max(.2, (D + 60 - here) / 60)); if (here < D) { const gx = cards.near(b.x + 4, b.y) - cards.near(b.x - 4, b.y), gy = cards.near(b.x, b.y + 4) - cards.near(b.x, b.y - 4), m = Math.hypot(gx, gy) || 1, q = Math.min(60, (D - here) * .8) * dt; b.x += gx / m * q; b.y += gy / m * q; } }
@@ -24,7 +24,7 @@ export class Boats {
       const pulse = .75 + .5 * Math.max(0, Math.sin((t / 2.6) * Math.PI * 2 + 1.2)); b.x += Math.cos(b.a) * 12 * pulse * dt; b.y += Math.sin(b.a) * 12 * pulse * dt;
       let dh = b.a - b.h; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); b.h += dh * Math.min(1, dt * 1.2);
       const sx = (b.x - cam.x) * cam.z + W / 2, sy = (b.y - cam.y) * cam.z + H / 2; b.e.style.transform = `translate3d(${sx.toFixed(1)}px,${sy.toFixed(1)}px,0) scale(${(cam.z * .575).toFixed(3)})`;
-      const rot = b.h + Math.sin(t * 1.1 + b.sd) * 2 * Math.PI / 180; b.s.style.transform = `rotate(${(rot * 180 / Math.PI).toFixed(2)}deg)`; b.body.style.filter = shade(rot, 9, .22);
+      const rot = b.h + Math.sin(t * 1.1 + b.sd) * 2 * Math.PI / 180; b.s.style.transform = `rotate(${(rot * 180 / Math.PI).toFixed(2)}deg)`; aim(b.sh, rot, 9);
     }
   }
   place(b, cam, W, H, cards, edge) { const vw = W / cam.z, vh = H / cam.z; b.sd = Math.random() * 9; for (let k = 0; k < 60; k++) { b.x = cam.x + (Math.random() - .5) * vw * .86; b.y = cam.y + (Math.random() - .5) * vh * .8; if (edge) { const s = Math.random() < .5 ? -1 : 1; b.x = cam.x + s * (vw * .5 + 120); b.a = s > 0 ? Math.PI : 0; } if (cards.near(b.x, b.y) > P.shore + 110 && this.b.every(o => o === b || o.x == null || Math.hypot(o.x - b.x, o.y - b.y) > 80)) return; } }
