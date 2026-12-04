@@ -77,8 +77,11 @@ export class Cards {
     }
     if (gone.length) this.list = this.list.filter(c => !gone.includes(c)); return moving;
   }
-  // the card whose land is under a point, if the point is close enough to the card (P.grab, in sea units around the tile)
-  at(x, y) { let best = null, m = P.grab; for (const c of this.list) { if (c.dead) continue; const d = Math.hypot(Math.max(0, Math.abs(c.x - x) - HW), Math.max(0, Math.abs(c.y - y) - HH)); if (d <= m) { m = d; best = c; } } return best; }
+  // On an island the press picks up the closest card of that island; on open water it doesn't (the view pans).
+  // The land test repeats what the sea shader draws: rounded boxes melted together (smooth-min with softness P.blend).
+  onLand(x, y) { const K = P.blend; let sum = 0; for (const l of this.lands || []) { const r = 26, qx = Math.abs(x - l.x) - l.hw + r, qy = Math.abs(y - l.y) - l.hh + r, d = Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r + l.sink; sum += Math.max(0, Math.exp(-Math.max(d, -20) / K) - Math.exp(-460 / K)); }
+    return -K * Math.log(sum + Math.exp(-460 / K)) < P.shore * .85; }
+  at(x, y) { let best = null, m = 1e9; for (const c of this.list) { if (c.dead) continue; const d = Math.hypot(Math.max(0, Math.abs(c.x - x) - HW), Math.max(0, Math.abs(c.y - y) - HH)); if (d < m) { m = d; best = c; } } return best && (m <= P.grab || this.onLand(x, y)) ? best : null; }
   grab(c, e) { c.start(e, true); }
   near(x, y) { let m = 1e9; for (const c of this.list) m = Math.min(m, Math.hypot(Math.max(0, Math.abs(c.lx - x) - HW), Math.max(0, Math.abs(c.ly - y) - HH))); return m; }
 }
