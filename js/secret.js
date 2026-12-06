@@ -14,7 +14,7 @@ export class Secret {
     addEventListener('pointerdown', e => { if (!a.contains(e.target)) this.on = 0; });
   }
   // north of every card, out of sight when the sea opens
-  place(cards) { if (!cards.length) return; const xs = cards.map(c => c.x), ys = cards.map(c => c.y); this.x = Math.round((Math.min(...xs) + Math.max(...xs)) / 2 + 260); this.y = Math.max(-6000, Math.round(Math.min(...ys) - 1500)); }
+  place(cards) { if (!cards.length) return; const xs = cards.map(c => c.x), ys = cards.map(c => c.y); this.x = Math.round((Math.min(...xs) + Math.max(...xs)) / 2 + 260); this.y = Math.max(-6000, Math.round(Math.min(...ys) - 1950)); }
   update(dt, cam, W, H, sea) {
     if (sea && this.key !== this.x + ',' + this.y) { this.key = this.x + ',' + this.y; [this.sx, this.sy] = sea.seen(this.x, this.y); }   // the tile sits where the (warped) island actually shows
     this.o += (this.on - this.o) * Math.min(1, dt * 11); if (Math.abs(this.on - this.o) < .002) this.o = this.on;
