@@ -15,10 +15,11 @@ export class Secret {
   }
   // north of every card, out of sight when the sea opens
   place(cards) { if (!cards.length) return; const xs = cards.map(c => c.x), ys = cards.map(c => c.y); this.x = Math.round((Math.min(...xs) + Math.max(...xs)) / 2 + 260); this.y = Math.max(-6000, Math.round(Math.min(...ys) - 1500)); }
-  update(dt, cam, W, H) {
+  update(dt, cam, W, H, sea) {
+    if (sea && this.key !== this.x + ',' + this.y) { this.key = this.x + ',' + this.y; [this.sx, this.sy] = sea.seen(this.x, this.y); }   // the tile sits where the (warped) island actually shows
     this.o += (this.on - this.o) * Math.min(1, dt * 11); if (Math.abs(this.on - this.o) < .002) this.o = this.on;
-    this.land = { x: this.x, y: this.y + 6, hw: 8 + this.o * 14, hh: 8 + this.o * 14, tint: .37, sink: 34 };
-    const sx = (this.x - cam.x) * cam.z + W / 2, sy = (this.y - cam.y) * cam.z + H / 2, far = sx < -200 || sy < -200 || sx > W + 200 || sy > H + 200;
+    this.land = { x: this.x, y: this.y, hw: 2 + this.o * 30, hh: 2 + this.o * 30, tint: .37, sink: 60 };   // a narrow rim of sand round the tile
+    const sx = ((this.sx ?? this.x) - cam.x) * cam.z + W / 2, sy = ((this.sy ?? this.y) - cam.y) * cam.z + H / 2, far = sx < -200 || sy < -200 || sx > W + 200 || sy > H + 200;
     this.el.style.visibility = far ? 'hidden' : ''; if (far) return this.o !== this.on;
     const size = SMALL + (BIG - SMALL) * this.o * this.o * (3 - 2 * this.o); this.el.style.setProperty('--s', size.toFixed(2) + 'px');
     this.el.style.transform = `translate3d(${sx.toFixed(2)}px,${sy.toFixed(2)}px,0) scale(${cam.z.toFixed(4)})`; return this.o !== this.on;

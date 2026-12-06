@@ -123,13 +123,18 @@ export class Sea {
     const gl = this.gl = cv.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' }); this.cv = cv; if (!gl) throw new Error('webgl2'); if (!gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) throw new Error('float');
     this.splat = prog(gl, SPLAT_V, SPLAT_F); this.sea = prog(gl, FULL_V, SEA_F); this.tree = prog(gl, TREE_V, TREE_F);
     const tex = (f, w) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, f); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, w); return t; };
-    this.nt = tex(gl.LINEAR, gl.REPEAT); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, NS, NS, 0, gl.RGBA, gl.UNSIGNED_BYTE, noise());
+    this.nt = tex(gl.LINEAR, gl.REPEAT); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, NS, NS, 0, gl.RGBA, gl.UNSIGNED_BYTE, this.nd = noise());
     this.ft = tex(gl.LINEAR, gl.CLAMP_TO_EDGE); this.fb = gl.createFramebuffer(); this.fw = this.fh = 0;
     const qb = gl.createBuffer(); this.ib = gl.createBuffer(); this.vao = gl.createVertexArray(); gl.bindVertexArray(this.vao); gl.bindBuffer(gl.ARRAY_BUFFER, qb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     this.vao2 = gl.createVertexArray(); gl.bindVertexArray(this.vao2); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, this.ib); for (const [i, n, o] of [[1, 4, 0], [2, 2, 16]]) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 24, o); gl.vertexAttribDivisor(i, 1); }
     this.buf = new Float32Array(0);
   }
   // cam: centre and zoom; lands: {x, y, hw, hh, tint, sink}
+  // the shader's warp, in JS: land drawn at p is the land of warp(p); so the land of a box at b shows near the p with warp(p) = b
+  nzAt(x, y, s) { const d = this.nd, u = x / s * NS - .5, v = y / s * NS - .5, i = Math.floor(u), j = Math.floor(v), fu = u - i, fv = v - j, at = (a, b, c) => d[(((b % NS + NS) % NS) * NS + ((a % NS + NS) % NS)) * 4 + c] / 255;
+    return [0, 1].map(c => (at(i, j, c) * (1 - fu) + at(i + 1, j, c) * fu) * (1 - fv) + (at(i, j + 1, c) * (1 - fu) + at(i + 1, j + 1, c) * fu) * fv); }
+  warpAt(x, y) { const a = this.nzAt(x, y, 900), b = this.nzAt(x + 311, y + 311, 330); return [x + P.rough * ((a[0] - .5) * 2.6 + (b[0] - .5) * .9), y + P.rough * ((a[1] - .5) * 2.6 + (b[1] - .5) * .9)]; }
+  seen(bx, by) { let x = bx, y = by; for (let k = 0; k < 6; k++) { const w = this.warpAt(x, y); x += bx - w[0]; y += by - w[1]; } return [x, y]; }
   draw(cam, W, H, t, lands) {
     const gl = this.gl, cv = this.cv, dpr = Math.min(devicePixelRatio || 1, this.dpr || 1.5), w = Math.round(W * dpr), h = Math.round(H * dpr); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     const vw = W / cam.z, vh = H / cam.z, view = [cam.x - vw / 2, cam.y - vh / 2, vw, vh], M = 120, fv = [view[0] - M, view[1] - M, vw + 2 * M, vh + 2 * M], fw = Math.ceil(fv[2] * cam.z / DOWN), fh = Math.ceil(fv[3] * cam.z / DOWN);
