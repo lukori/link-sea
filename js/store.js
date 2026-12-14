@@ -2,6 +2,7 @@
 // otherwise the local server (serve.py -> data/). The sea and the forest show the same cards; each keeps its own positions
 // (sea: sea_x/sea_y, forest: x/z). Anyone may add, edit, move and delete; the database keeps deleted and edited cards so they can be restored.
 import { SUPABASE_URL as BASE, SUPABASE_KEY as KEY } from './config.js';
+import { firstPage } from './cover.js';
 const dataURL = f => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(new Error('לא הצלחתי לקרוא את הקובץ')); r.readAsDataURL(f); });
 async function send(method, path, body) { const r = await fetch('api/items' + path, { method, headers: { 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) }), d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'לא הצלחתי לשמור'); return d; }
 const packed = async item => item.file ? { ...item, file: await dataURL(item.file) } : item;
@@ -23,6 +24,8 @@ const clamp = v => Math.max(-150, Math.min(150, v));
 async function call(path, body) { const r = await fetch(BASE + path, { method: 'POST', headers: json, body: JSON.stringify(body) }), d = await r.json().catch(() => null); if (!r.ok) throw new Error(/too many/.test(d?.message) ? 'יותר מדי שינויים ברגע אחד. אפשר לנסות שוב עוד כמה דקות.' : 'לא הצלחתי לשמור'); return d; }
 function cleanURL(u) { let url = (u || '').trim(); if (url && !/^[a-z][a-z0-9+.-]*:/i.test(url)) url = 'https://' + url; if (url) { try { if (!/^https?:$/.test(new URL(url).protocol)) throw 0; } catch { throw new Error('הקישור לא תקין'); } } return url; }
 async function upload(f) { const ext = EXT[f.type]; if (!ext) throw new Error(/^video/.test(f.type) ? 'סרטונים רק כקישור' : 'סוג הקובץ לא נתמך'); const file = `${crypto.randomUUID()}.${ext}`, r = await fetch(`${BASE}/storage/v1/object/files/${file}`, { method: 'POST', headers: { ...head, 'Content-Type': f.type }, body: f }); if (!r.ok) throw new Error('הקובץ לא עלה'); return file; }
+// the card's cover: the picture chosen for it, or else the first page of a PDF (a card is fine without one)
+async function coverFor(item) { if (item.cover) return upload(item.cover); if (item.file && item.file.type === 'application/pdf') { try { return await upload(await firstPage(item.file)); } catch { } } return ''; }
 const preview = async url => { try { return await call('/functions/v1/preview', { url }); } catch { return {}; } };
 const cloud = {
   readOnly: false, canEdit: () => true, canMove: () => true,
@@ -30,6 +33,7 @@ const cloud = {
   async add(item) {
     const url = cleanURL(item.url); let file = '', img = '', title = '';
     if (item.file) { file = await upload(item.file); if (item.file.type.startsWith('image/')) img = file; title = (item.fileName || '').replace(/\.[^.]+$/, ''); }
+    img = await coverFor(item) || img;
     if (url) { const p = await preview(url); title = title || p.title; img = img || p.img || ''; title = title || new URL(url).hostname; }
     const key = crypto.randomUUID() + crypto.randomUUID();
     return fix(await call('/rest/v1/rpc/add_card', { p: { name: item.name, topic: item.topic || '', note: item.note || '', thoughts: item.thoughts || '', title: (title || 'ללא שם').slice(0, 120), url, file, img, x: clamp(item.x / K), z: clamp(item.y / K), rot: 0, sea_x: item.x, sea_y: item.y }, p_key: key }));
@@ -37,7 +41,8 @@ const cloud = {
   async update(it, item) {
     const p = { name: item.name, title: item.title, topic: item.topic, note: item.note, thoughts: item.thoughts, url: cleanURL(item.url) };
     if (item.file) { p.file = await upload(item.file); p.img = item.file.type.startsWith('image/') ? p.file : ''; }
-    if (p.url && p.url !== it.url) { const q = await preview(p.url); if (item.title === it.title && q.title) p.title = q.title; if (!p.img && !(it.file && it.file === it.img)) p.img = q.img || ''; }
+    { const c = await coverFor(item); if (c) p.img = c; }
+    if (p.url && p.url !== it.url) { const q = await preview(p.url); if (item.title === it.title && q.title) p.title = q.title; if (!p.img && !it.file && !item.file) p.img = q.img || ''; }
     return fix(await call('/rest/v1/rpc/update_card', { p_id: it.id, p }));
   },
   async move(it) { await call('/rest/v1/rpc/move_card_sea', { p_id: it.id, p_x: Math.round(it.x), p_y: Math.round(it.y) }); },

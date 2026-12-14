@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="he" dir="rtl">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>ים</title><link rel="icon" href="data:,"><link rel="stylesheet" href="style.css?v=8">
+<title>ים</title><link rel="icon" href="data:,"><link rel="stylesheet" href="style.css?v=9">
 <script>if(location.protocol==='file:')addEventListener('DOMContentLoaded',()=>{document.body.classList.add('loaded');document.getElementById('help').textContent='הים צריך שרת קטן: לחיצה כפולה על הקובץ ״לפתוח את הים״ שבתיקייה.'})</script>
 <canvas id="c" aria-label="ים של קישורים"></canvas><div id="cards"></div><div id="sky"></div><div id="fade"></div>
 <a id="credit" href="https://deskland.app" target="_blank" rel="noopener" dir="ltr">original sea concept by Deskland</a>
@@ -15,13 +15,14 @@
 <label>קישור<input id="f-url" dir="ltr" inputmode="url" autocomplete="off"></label>
 <label id="row-title" hidden>כותרת<input id="f-title" maxlength="120" dir="auto" autocomplete="off"></label>
 <div id="up"><p>עדיף קישור. המקום לקבצים קטן, וסרטונים אפשר להוסיף רק כקישור.</p>
-<label id="drop"><input id="f-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif,application/pdf,audio/mpeg"><span id="drop-t"></span><button id="drop-x" type="button" aria-label="להסיר קובץ" hidden>×</button></label></div>
+<label id="drop"><input id="f-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif,application/pdf,audio/mpeg"><span id="drop-t"></span><button id="drop-x" type="button" aria-label="להסיר קובץ" hidden>×</button></label>
+<label id="cover"><input id="f-cover" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif"><span id="cover-t"></span><button id="cover-x" type="button" aria-label="להסיר את תמונת השער" hidden>×</button></label></div>
 <label>נושא<input id="f-topic" maxlength="40" list="topics" autocomplete="off"><datalist id="topics"></datalist></label>
 <label>תיאור קצר, על הכרטיס<textarea id="f-note" rows="1" maxlength="220"></textarea></label>
 <label>מחשבות<textarea id="f-thoughts" rows="4" maxlength="600" dir="auto"></textarea></label>
 <footer><button id="f-go">להוסיף</button><button type="button" id="f-del" hidden>למחוק</button></footer><p id="f-err" role="alert"></p></form></div>
 <div id="view" class="modal" hidden><button id="view-x" class="x" aria-label="לסגור">×</button><figure><div id="view-body"></div><figcaption id="view-cap"></figcaption></figure></div>
 <div id="debug" dir="ltr" hidden></div>
-<script type="importmap">{"imports":{"./js/params.js":"./js/params.js?v=24","./js/store.js":"./js/store.js?v=24","./js/config.js":"./js/config.js?v=24","./js/sea.js":"./js/sea.js?v=24","./js/cards.js":"./js/cards.js?v=24","./js/boats.js":"./js/boats.js?v=24","./js/whale.js":"./js/whale.js?v=24","./js/ui.js":"./js/ui.js?v=24","./js/yacht.js":"./js/yacht.js?v=24","./js/cloud.js":"./js/cloud.js?v=24","./js/secret.js":"./js/secret.js?v=24"}}</script>
-<script type="module" src="js/main.js?v=24"></script>
+<script type="importmap">{"imports":{"./js/params.js":"./js/params.js?v=25","./js/store.js":"./js/store.js?v=25","./js/cover.js":"./js/cover.js?v=25","./js/config.js":"./js/config.js?v=25","./js/sea.js":"./js/sea.js?v=25","./js/cards.js":"./js/cards.js?v=25","./js/boats.js":"./js/boats.js?v=25","./js/whale.js":"./js/whale.js?v=25","./js/ui.js":"./js/ui.js?v=25","./js/yacht.js":"./js/yacht.js?v=25","./js/cloud.js":"./js/cloud.js?v=25","./js/secret.js":"./js/secret.js?v=25"}}</script>
+<script type="module" src="js/main.js?v=25"></script>
 </html>
